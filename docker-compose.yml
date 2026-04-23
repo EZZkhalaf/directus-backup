@@ -1,0 +1,76 @@
+services:
+  postgres_main:
+    image: postgres:16
+    container_name: postgres_main
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: directus_main
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: directus_password
+    volumes:
+      - postgres_main_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  directus_main:
+    image: directus/directus:latest
+    container_name: directus_main
+    restart: unless-stopped
+    ports:
+      - "8055:8055"
+    depends_on:
+      - postgres_main
+    environment:
+      SECRET: main-super-secret-key-change-me
+      ADMIN_EMAIL: admin-main@example.com
+      ADMIN_PASSWORD: admin123456
+
+      DB_CLIENT: pg
+      DB_HOST: postgres_main
+      DB_PORT: 5432
+      DB_DATABASE: directus_main
+      DB_USER: directus
+      DB_PASSWORD: directus_password
+
+    volumes:
+      - ./uploads-main:/directus/uploads
+
+  postgres_backup:
+    image: postgres:16
+    container_name: postgres_backup
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: directus_backup
+      POSTGRES_USER: directus
+      POSTGRES_PASSWORD: directus_password
+    volumes:
+      - postgres_backup_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+
+  directus_backup:
+    image: directus/directus:latest
+    container_name: directus_backup
+    restart: unless-stopped
+    ports:
+      - "8056:8055"
+    depends_on:
+      - postgres_backup
+    environment:
+      SECRET: backup-super-secret-key-change-me
+      ADMIN_EMAIL: admin-backup@example.com
+      ADMIN_PASSWORD: admin123456
+
+      DB_CLIENT: pg
+      DB_HOST: postgres_backup
+      DB_PORT: 5432
+      DB_DATABASE: directus_backup
+      DB_USER: directus
+      DB_PASSWORD: directus_password
+
+    volumes:
+      - ./uploads-backup:/directus/uploads
+
+volumes:
+  postgres_main_data:
+  postgres_backup_data:
